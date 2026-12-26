@@ -1,6 +1,7 @@
 const express = require("express");
 const Scholarship = require("../models/Scholarship");
 const { protect } = require("../middleware/auth");
+const { rankMatches, summarizeGaps } = require("../services/matchService");
 
 const router = express.Router();
 
@@ -60,40 +61,29 @@ router.get("/", async (req, res, next) => {
 });
 
 // @route   GET /api/scholarships/recommended
-// @desc    Scholarships matched against the logged-in student's profile
-//          (simple rule-based matching now — swappable for an AI-ranked
-//          version later without changing the frontend contract)
+// @desc    Scholarships matched against the logged-in student's profile.
+//          Returns [{ ...scholarship, match: { score, checks[], unknown } }].
+//          Anything the profile can't confirm yet shows up as an "unknown" check
+//          (e.g. "upload a marksheet") instead of silently excluding the scholarship.
 router.get("/recommended", protect, async (req, res, next) => {
   try {
-    const { state, educationLevel, category, familyIncome } = req.user;
-
-    if (!state || !educationLevel || !category || familyIncome === null) {
+    const u = req.user;
+    const hasAnything = u.state || u.educationLevel || u.category || u.familyIncome != null || u.percentage != null || u.gender;
+    if (!hasAnything) {
       return res.status(400).json({
-        message: "Complete your profile to see personalized recommendations",
+        message: "Upload a marksheet or certificate (or fill in your profile) to see matches",
       });
     }
 
-    const query = {
-      isActive: true,
-      "eligibility.states": { $in: [state, "All India"] },
-      "eligibility.educationLevels": { $in: [educationLevel] },
-      $or: [
-        { "eligibility.maxFamilyIncome": { $gte: familyIncome } },
-        { "eligibility.maxFamilyIncome": null },
-      ],
-    };
+    const open = await Scholarship.find({ isActive: true, deadline: { $gte: new Date() } }).limit(500);
+    const ranked = rankMatches(open, u);
+    const gaps = summarizeGaps(ranked);
 
-    // categories array empty means open to all categories
-    const scholarships = await Scholarship.find(query).sort({ deadline: 1 }).limit(20);
-
-    const filtered = scholarships.filter(
-      (s) =>
-        s.eligibility.categories.length === 0 ||
-        s.eligibility.categories.includes(category) ||
-        s.eligibility.categories.includes("all")
-    );
-
-    res.json({ scholarships: filtered });
+    res.json({
+      scholarships: ranked.map(({ scholarship, match }) => ({ ...scholarship.toObject(), match })),
+      total: ranked.length,
+      gaps, // [{ key, label, doc, count }] — what to add to sharpen these matches
+    });
   } catch (err) {
     next(err);
   }

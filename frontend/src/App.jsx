@@ -7,6 +7,11 @@ import Register from "./pages/Register.jsx";
 import Profile from "./pages/Profile.jsx";
 import ScholarshipList from "./pages/ScholarshipList.jsx";
 import ScholarshipDetail from "./pages/ScholarshipDetail.jsx";
+import Documents from "./pages/Documents.jsx";
+import Matches from "./pages/Matches.jsx";
+import Saved from "./pages/Saved.jsx";
+import AdminRoute from "./components/AdminRoute.jsx";
+import AdminScholarships from "./pages/admin/AdminScholarships.jsx";
 
 function App() {
   return (
@@ -25,6 +30,38 @@ function App() {
               <ProtectedRoute>
                 <Profile />
               </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/documents"
+            element={
+              <ProtectedRoute>
+                <Documents />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/matches"
+            element={
+              <ProtectedRoute>
+                <Matches />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/saved"
+            element={
+              <ProtectedRoute>
+                <Saved />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin"
+            element={
+              <AdminRoute>
+                <AdminScholarships />
+              </AdminRoute>
             }
           />
           <Route

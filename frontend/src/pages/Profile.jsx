@@ -14,6 +14,11 @@ const Profile = () => {
     course: user.course || "",
     category: user.category || "",
     familyIncome: user.familyIncome ?? "",
+    gender: user.gender || "",
+    percentage: user.percentage ?? "",
+    board: user.board || "",
+    institution: user.institution || "",
+    passingYear: user.passingYear ?? "",
   });
   const [status, setStatus] = useState({ type: "", message: "" });
   const [saving, setSaving] = useState(false);
@@ -25,7 +30,13 @@ const Profile = () => {
     setSaving(true);
     setStatus({ type: "", message: "" });
     try {
-      const payload = { ...form, familyIncome: form.familyIncome === "" ? null : Number(form.familyIncome) };
+      const num = (v) => (v === "" ? null : Number(v));
+      const payload = {
+        ...form,
+        familyIncome: num(form.familyIncome),
+        percentage: num(form.percentage),
+        passingYear: num(form.passingYear),
+      };
       const res = await api.put("/profile", payload);
       updateUser(res.data.user);
       setStatus({ type: "success", message: "Profile updated successfully." });
@@ -141,6 +152,74 @@ const Profile = () => {
             className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
+
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Gender</label>
+          <select
+            name="gender"
+            value={form.gender}
+            onChange={handleChange}
+            className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500"
+          >
+            <option value="">Prefer not to say</option>
+            <option value="male">Male</option>
+            <option value="female">Female</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+
+        <div className="grid sm:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Latest Percentage (%)</label>
+            <input
+              type="number"
+              step="0.01"
+              name="percentage"
+              value={form.percentage}
+              onChange={handleChange}
+              placeholder="e.g. 85.4"
+              className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Year of Passing</label>
+            <input
+              type="number"
+              name="passingYear"
+              value={form.passingYear}
+              onChange={handleChange}
+              placeholder="e.g. 2024"
+              className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500"
+            />
+          </div>
+        </div>
+
+        <div className="grid sm:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Board / University</label>
+            <input
+              name="board"
+              value={form.board}
+              onChange={handleChange}
+              className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">School / College</label>
+            <input
+              name="institution"
+              value={form.institution}
+              onChange={handleChange}
+              className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500"
+            />
+          </div>
+        </div>
+
+        <p className="text-xs text-gray-400">
+          Tip: <a href="/documents" className="text-brand-600 underline">upload a marksheet or certificate</a> to
+          fill these in automatically.
+        </p>
 
         <button
           type="submit"

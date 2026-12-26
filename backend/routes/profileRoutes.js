@@ -1,6 +1,7 @@
 const express = require("express");
 const User = require("../models/User");
 const { protect } = require("../middleware/auth");
+const { isProfileComplete } = require("../services/profileService");
 
 const router = express.Router();
 
@@ -14,7 +15,7 @@ router.get("/", protect, async (req, res) => {
 // @desc    Update student profile (state, educationLevel, course, category, familyIncome)
 router.put("/", protect, async (req, res, next) => {
   try {
-    const allowedFields = ["name", "state", "educationLevel", "course", "category", "familyIncome"];
+    const allowedFields = ["name", "state", "educationLevel", "course", "category", "familyIncome", "percentage", "board", "institution", "passingYear", "gender"];
     const updates = {};
 
     allowedFields.forEach((field) => {
@@ -24,13 +25,7 @@ router.put("/", protect, async (req, res, next) => {
     });
 
     // Mark profile as completed once the core eligibility fields are filled in
-    const willBeComplete =
-      (updates.state ?? req.user.state) &&
-      (updates.educationLevel ?? req.user.educationLevel) &&
-      (updates.category ?? req.user.category) &&
-      (updates.familyIncome ?? req.user.familyIncome) !== null;
-
-    updates.profileCompleted = Boolean(willBeComplete);
+    updates.profileCompleted = isProfileComplete({ ...req.user.toObject(), ...updates });
 
     const user = await User.findByIdAndUpdate(req.user._id, updates, {
       new: true,

@@ -27,9 +27,23 @@ const Navbar = () => {
 
           {user ? (
             <>
+              <Link to="/matches" className="text-gray-600 hover:text-brand-600">
+                My Matches
+              </Link>
+              <Link to="/saved" className="text-gray-600 hover:text-brand-600">
+                Saved
+              </Link>
+              <Link to="/documents" className="text-gray-600 hover:text-brand-600">
+                Documents
+              </Link>
               <Link to="/profile" className="text-gray-600 hover:text-brand-600">
                 My Profile
               </Link>
+              {user.role === "admin" && (
+                <Link to="/admin" className="text-brand-700 hover:text-brand-600">
+                  Admin
+                </Link>
+              )}
               <span className="hidden sm:inline text-gray-400">Hi, {user.name.split(" ")[0]}</span>
               <button
                 onClick={handleLogout}

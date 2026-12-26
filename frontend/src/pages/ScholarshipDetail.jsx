@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import api from "../api/axios.js";
+import SaveButton from "../components/SaveButton.jsx";
 
 const formatDate = (d) =>
   new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
@@ -99,14 +100,17 @@ const ScholarshipDetail = () => {
         </p>
       </div>
 
+      <div className="mt-8 flex items-center gap-4">
       <a
         href={scholarship.applicationLink}
         target="_blank"
         rel="noopener noreferrer"
-        className="mt-8 inline-block px-6 py-3 rounded-md bg-brand-600 text-white font-medium hover:bg-brand-700 transition-colors"
+        className="inline-block px-6 py-3 rounded-md bg-brand-600 text-white font-medium hover:bg-brand-700 transition-colors"
       >
         Apply on official site →
       </a>
+      <SaveButton scholarshipId={scholarship._id} withLabel />
+      </div>
     </div>
   );
 };

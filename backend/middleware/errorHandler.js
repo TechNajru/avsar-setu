@@ -1,7 +1,5 @@
 // Centralized error handler — keeps route code clean and error responses consistent
 const errorHandler = (err, req, res, next) => {
-  console.error(err.stack);
-
   // Mongoose bad ObjectId
   if (err.name === "CastError") {
     return res.status(404).json({ message: "Resource not found" });
@@ -18,8 +16,13 @@ const errorHandler = (err, req, res, next) => {
     return res.status(400).json({ message: messages.join(", ") });
   }
 
-  res.status(err.statusCode || 500).json({
-    message: err.message || "Server error",
+  const status = err.statusCode || 500;
+  // Expected 4xx/503 errors (bad upload, scanned PDF, OCR offline) are not worth a stack trace
+  if (status >= 500 && status !== 503) console.error(err.stack);
+
+  res.status(status).json({
+    // Expected errors carry user-safe messages; hide internals on real 500s in production
+    message: status >= 500 && status !== 503 && process.env.NODE_ENV === "production" ? "Server error" : err.message || "Server error",
   });
 };
 

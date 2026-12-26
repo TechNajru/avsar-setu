@@ -3,6 +3,9 @@ const mongoose = require("mongoose");
 const connectDB = require("../config/db");
 const Scholarship = require("../models/Scholarship");
 
+// Deadlines are relative to the day you seed, so the demo data never goes stale
+const inDays = (n) => new Date(Date.now() + n * 24 * 60 * 60 * 1000);
+
 const scholarships = [
   {
     title: "National Means-cum-Merit Scholarship (NMMS)",
@@ -11,7 +14,7 @@ const scholarships = [
       "A central government scholarship for meritorious students from economically weaker sections to reduce the dropout rate at the secondary stage.",
     amount: "₹12,000 per year",
     applicationLink: "https://scholarships.gov.in",
-    deadline: new Date("2026-11-30"),
+    deadline: inDays(43),
     eligibility: {
       states: ["All India"],
       educationLevels: ["10th"],
@@ -30,7 +33,7 @@ const scholarships = [
       "Financial assistance for SC students studying post-matriculation or post-secondary courses to enable them to complete their education.",
     amount: "Tuition fee + maintenance allowance",
     applicationLink: "https://scholarships.gov.in",
-    deadline: new Date("2026-12-15"),
+    deadline: inDays(58),
     eligibility: {
       states: ["All India"],
       educationLevels: ["undergraduate", "postgraduate", "diploma"],
@@ -49,7 +52,7 @@ const scholarships = [
       "Promotes technical education among girl students by providing financial support to pursue diploma or degree level technical courses.",
     amount: "₹50,000 per year",
     applicationLink: "https://www.aicte-india.org/schemes/students-development-schemes",
-    deadline: new Date("2026-10-31"),
+    deadline: inDays(13),
     eligibility: {
       states: ["All India"],
       educationLevels: ["undergraduate", "diploma"],
@@ -68,7 +71,7 @@ const scholarships = [
       "A fellowship program to encourage students with an aptitude for research to pursue a career in basic science research.",
     amount: "₹5,000–₹7,000 per month + annual contingency",
     applicationLink: "http://kvpy.iisc.ernet.in",
-    deadline: new Date("2026-11-05"),
+    deadline: inDays(18),
     eligibility: {
       states: ["All India"],
       educationLevels: ["12th", "undergraduate"],
@@ -87,7 +90,7 @@ const scholarships = [
       "State-run scholarship to support meritorious students of Himachal Pradesh pursuing higher education within the state.",
     amount: "₹15,000 per year",
     applicationLink: "https://himachal.nic.in",
-    deadline: new Date("2026-12-20"),
+    deadline: inDays(63),
     eligibility: {
       states: ["Himachal Pradesh"],
       educationLevels: ["undergraduate", "postgraduate"],
@@ -106,7 +109,7 @@ const scholarships = [
       "Financial support for minority community students to pursue M.Phil and Ph.D. degrees in universities, colleges, and institutions recognized by the UGC.",
     amount: "₹31,000–₹35,000 per month",
     applicationLink: "https://scholarships.gov.in",
-    deadline: new Date("2027-01-10"),
+    deadline: inDays(84),
     eligibility: {
       states: ["All India"],
       educationLevels: ["phd"],
@@ -125,7 +128,7 @@ const scholarships = [
       "Scholarship for meritorious students from low-income families to meet a part of their day-to-day expenses while pursuing higher education.",
     amount: "₹10,000–₹20,000 per year",
     applicationLink: "https://scholarships.gov.in",
-    deadline: new Date("2026-10-31"),
+    deadline: inDays(13),
     eligibility: {
       states: ["All India"],
       educationLevels: ["undergraduate", "postgraduate"],
@@ -144,7 +147,7 @@ const scholarships = [
       "Supports meritorious students with financial need to pursue undergraduate education across any stream in India.",
     amount: "Up to ₹2,00,000 over the course duration",
     applicationLink: "https://www.reliancefoundation.org/scholarships",
-    deadline: new Date("2026-11-15"),
+    deadline: inDays(28),
     eligibility: {
       states: ["All India"],
       educationLevels: ["undergraduate"],
@@ -163,7 +166,7 @@ const scholarships = [
       "Provides financial assistance to deserving students across school, diploma, undergraduate, and postgraduate levels.",
     amount: "₹500–₹4,000 per month depending on course level",
     applicationLink: "https://www.sitaramjindalfoundation.org",
-    deadline: new Date("2026-12-31"),
+    deadline: inDays(74),
     eligibility: {
       states: ["All India"],
       educationLevels: ["12th", "diploma", "undergraduate", "postgraduate"],
@@ -182,7 +185,7 @@ const scholarships = [
       "Identifies and nurtures sporting talent among school-going children by providing scholarships for training and education.",
     amount: "₹33,000 per year",
     applicationLink: "https://sportsauthorityofindia.nic.in",
-    deadline: new Date("2026-11-25"),
+    deadline: inDays(38),
     eligibility: {
       states: ["All India"],
       educationLevels: ["10th", "12th"],
@@ -199,9 +202,21 @@ const scholarships = [
 const seedDB = async () => {
   try {
     await connectDB();
-    await Scholarship.deleteMany({});
-    await Scholarship.insertMany(scholarships);
-    console.log(`Seeded ${scholarships.length} scholarships successfully.`);
+    // Upsert by (title, provider) instead of wiping the collection: re-running the seed
+    // refreshes deadlines/details but keeps each scholarship's _id, so students' saved
+    // bookmarks keep pointing at the right documents.
+    const result = await Scholarship.bulkWrite(
+      scholarships.map((s) => ({
+        updateOne: {
+          filter: { title: s.title, provider: s.provider },
+          update: { $set: s },
+          upsert: true,
+        },
+      }))
+    );
+    console.log(
+      `Seeded scholarships: ${result.upsertedCount} added, ${result.modifiedCount} refreshed, ${scholarships.length} total.`
+    );
     process.exit(0);
   } catch (err) {
     console.error("Seeding error:", err);

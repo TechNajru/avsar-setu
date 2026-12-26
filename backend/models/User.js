@@ -47,7 +47,33 @@ const userSchema = new mongoose.Schema(
       type: Number, // annual family income in INR
       default: null,
     },
+    // Filled from uploaded documents (Stage 1) or edited manually
+    gender: {
+      type: String,
+      enum: ["", "male", "female", "other"],
+      default: "",
+    },
+    percentage: {
+      type: Number, // latest overall percentage, 0-100
+      min: 0,
+      max: 100,
+      default: null,
+    },
+    board: { type: String, trim: true, default: "" },
+    institution: { type: String, trim: true, default: "" },
+    passingYear: { type: Number, default: null },
     profileCompleted: {
+      type: Boolean,
+      default: false,
+    },
+    // Stage 3
+    role: {
+      type: String,
+      enum: ["student", "admin"],
+      default: "student",
+    },
+    // Opt-in: email a digest when a saved scholarship's deadline is 7 / 3 / 1 days away
+    emailReminders: {
       type: Boolean,
       default: false,
     },
